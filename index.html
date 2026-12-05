@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Real-Time Sign Language Recognition</title>
+  <title>SignBridge</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -11,22 +11,29 @@
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">✋</span>
       <div>
-        <h1>Real-Time Sign Language Recognition</h1>
-        <p class="subtitle">ASL fingerspelling &middot; runs 100% in your browser &middot; MediaPipe + MLP</p>
+        <h1>SignBridge</h1>
+        <p class="subtitle">ASL fingerspelling on one shared screen</p>
       </div>
     </div>
-    <div class="status">
+    <div class="status" role="status">
       <span id="statusDot" class="dot dot-off"></span>
       <span id="statusText">Loading model…</span>
     </div>
   </header>
 
   <main class="grid">
-    <section class="panel camera-panel">
+    <section class="panel camera-panel" aria-labelledby="cameraHeading">
+      <h2 id="cameraHeading">ASL camera</h2>
       <div class="video-wrap">
         <video id="video" playsinline muted></video>
         <canvas id="overlay"></canvas>
         <div id="videoHint" class="video-hint">Loading the hand model…</div>
+      </div>
+
+      <p id="cameraRetry" class="retry" role="status"></p>
+      <div class="btn-row camera-controls">
+        <button type="button" id="startBtn" class="btn btn-primary" disabled>Start camera</button>
+        <button type="button" id="stopBtn" class="btn" disabled>Stop camera</button>
       </div>
 
       <div class="readout">
@@ -51,34 +58,44 @@
       </div>
     </section>
 
-    <section class="panel side-panel">
-      <div class="word-card">
-        <div class="word-label">Translated text</div>
-        <div id="word" class="word"></div>
-      </div>
-
-      <div class="controls">
-        <button id="startBtn" class="btn btn-primary" disabled>Start camera</button>
-        <button id="stopBtn" class="btn" disabled>Stop</button>
-        <div class="btn-row">
-          <button id="spaceBtn" class="btn btn-ghost" disabled>Space</button>
-          <button id="backBtn" class="btn btn-ghost" disabled>⌫ Backspace</button>
-          <button id="clearBtn" class="btn btn-ghost" disabled>Clear</button>
+    <div class="side-panel">
+      <section class="panel" aria-labelledby="draftHeading">
+        <h2 id="draftHeading">Signer draft</h2>
+        <p id="signingHelp" class="hint">Hold each letter steady for about one second to type it.
+          Lower your hand before repeating a letter. The camera recognizes 24 static ASL
+          letters. J and Z require motion.</p>
+        <label for="word" class="field-label">Your message</label>
+        <textarea id="word" class="word" rows="2" aria-describedby="signingHelp"></textarea>
+        <div class="btn-row draft-controls">
+          <button type="button" id="spaceBtn" class="btn btn-ghost">Space</button>
+          <button type="button" id="backBtn" class="btn btn-ghost">Backspace</button>
+          <button type="button" id="clearBtn" class="btn btn-ghost">Clear</button>
+          <button type="button" id="sendBtn" class="btn btn-primary" aria-describedby="chatStatus" disabled>Send</button>
         </div>
-      </div>
+      </section>
 
-      <div class="settings">
-        <p class="hint">Hold a letter steady for ~1s to type it. Release your hand
-          before repeating the same letter. This model recognizes the
-          <b>24 static letters</b> (the motion letters <b>J</b> and <b>Z</b> are
-          not included). Everything runs locally — no video leaves your device.</p>
-      </div>
+      <!-- Add data-chat-module="./chat.js" to this section when createChat is ready. -->
+      <section id="conversationPanel" class="panel" aria-labelledby="conversationHeading">
+        <h2 id="conversationHeading">Conversation</h2>
+        <p id="chatStatus" class="hint" role="status">Sending will be available when the conversation module is connected.</p>
+        <ol id="conversationList" class="conversation-list" aria-label="Messages" role="log"></ol>
 
-      <div class="legend">
-        <span class="legend-item"><span class="chip chip-green"></span> hand detected</span>
-        <span class="legend-item"><span class="chip chip-gold"></span> hold steady to type</span>
-      </div>
-    </section>
+        <form id="replyForm" class="reply-form">
+          <label for="replyBox" class="field-label">Reply</label>
+          <textarea id="replyBox" rows="2"></textarea>
+          <div class="btn-row quick-replies" role="group" aria-label="Quick replies">
+            <button type="button" class="btn btn-ghost" data-quick-reply="Yes">Yes</button>
+            <button type="button" class="btn btn-ghost" data-quick-reply="No">No</button>
+            <button type="button" class="btn btn-ghost" data-quick-reply="Please repeat.">Please repeat</button>
+            <button type="button" class="btn btn-ghost" data-quick-reply="Thank you!">Thank you</button>
+          </div>
+          <div class="btn-row reply-controls">
+            <button type="button" id="micButton" class="btn" hidden>Tap to speak</button>
+            <button type="submit" class="btn btn-primary" disabled>Send reply</button>
+          </div>
+        </form>
+      </section>
+    </div>
   </main>
 
   <footer class="footer">
