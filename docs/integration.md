@@ -1,30 +1,48 @@
 # SignBridge integration and file ownership
 
-The repository contains the imported browser-based ASL recognition demo. It loads the existing model and appends letters to a local draft when a sign is held steady. It has Space, Backspace, and Clear controls. Manual letter confirmation and shared two-device chat are planned MVP work. Use the current repo and this page for implementation details when the earlier kickoff files refer to a fresh start or proposed paths.
+The current branch contains the imported ASL fingerspelling demo and separates camera and screen code. The demo appends letters when a sign is held steady and supports Space, Backspace, and Clear. This page defines the next implementation. The two-device plans in the earlier SignBridge_*.md documents are outdated. Use this page and AGENTS.md for scope, ownership, and module interfaces.
+
+## Final one-device MVP
+
+Two people share one screen. The conversation stays in the current browser page. There are no rooms, chat server, or cross-device syncing.
+
+1. The signer holds each letter steady to type it, checks and corrects the draft, then taps **Send**. The message appears as large, readable text in the conversation list.
+2. The other person taps **Tap to speak**. Browser speech recognition uses `en-US` and puts the transcript into an editable reply box. They correct it and tap **Send**. They can also type a reply or use a quick reply. Hide the mic control when the browser lacks speech recognition and keep the reply box and quick replies available.
+3. When the camera is running and no hand is detected, show retry guidance, such as moving the hand into the frame and trying again. Keep both sides of the conversation usable on a phone.
+
+Before the person taps the mic, show a privacy notice such as “Your browser may send microphone audio to Google or Apple for speech recognition.” Start listening only after the person taps the control. Keep webcam processing in the browser.
 
 ## Owners
 
-Use these role assignments until the team adds names.
-
-| Role | Files and responsibility |
+| Owner | Files and responsibilities |
 | --- | --- |
-| A · Camera and recognition | `camera.js`, `weights.json`, and `hand_landmarker.task`. Own webcam capture, frame timing, model loading, prediction, and smoothing. Supply model provenance and notices to E. |
-| B · Screen and draft | `index.html`, `styles.css`, and `screen.js`. Own the page, status and prediction display, canvas overlay, controls, and the local text draft. |
-| C · Chat and integration | `docs/integration.md`, `AGENTS.md`, and future chat transport and room code (start with `chat.js` when implemented). Coordinate module contracts and merges. Agree with B on screen wiring. |
-| D · QA and demo | Own test records and demo evidence. Check camera permissions and lifecycle, predictions, draft controls, and two-device messaging when available. |
-| E · Course and submission | Own proposal, submission, and attribution records. Coordinate changes to `THIRD_PARTY_NOTICES.txt` with A and C. |
+| Roufaida | `screen.js`, `index.html`, and `styles.css`. Own the signer draft and Send flow, layout, quick-reply controls, no-hand retry guidance, and merging. Coordinate edits to shared markup with Cena. |
+| Cena | Planned `chat.js`. Own the conversation list, reply box, mic, speech recognition, privacy notice content, and hosting when authorized. |
+| Maryam | `camera.js`, `weights.json`, and `hand_landmarker.task`. Own camera capture, model files, predictions, and smoothing. |
+| Tasmiya | Report and project management. No code assignment. |
+| Farah | Testing, feedback, and demo. No code assignment. |
 
-## How the screen and camera connect
+## Planned screen-to-chat interface
+
+`screen.js` will initialize `createChat({ conversationList, replyBox, replyForm, micButton })` from `chat.js` once the module is implemented. The arguments are DOM elements. The returned methods are the boundary for sharing drafts and messages between the modules.
+
+| Method | Contract |
+| --- | --- |
+| `appendMessage({ speaker, text })` | Appends a message to the in-memory conversation and renders it as plain text in send order. `speaker` is `"signer"` or `"reply"`. Returns `true` when a message is accepted and `false` for empty or whitespace-only text. |
+| `setReplyDraft(text)` | Fills the editable reply box. It does not send a message. Roufaida's quick-reply controls call this method, and Cena's speech recognition uses the same reply-draft behavior. |
+
+Roufaida's signer Send handler calls `appendMessage({ speaker: "signer", text })` and clears the signer draft after success. Cena's reply Send handler calls the same method with `speaker: "reply"` and clears the reply box after success. `chat.js` owns the conversation list and reply box state. `screen.js` owns the signer draft and passes only composed text across this boundary. The in-memory conversation resets when the page is reloaded.
+
+## Existing screen-to-camera interface
 
 `index.html` loads `screen.js` as its browser module. The screen creates a camera with `createCamera({ video, onStart, onPrediction, onFps })` from `camera.js`.
 
 - The screen calls `load(onWeightsLoaded)` on startup. The callback receives the imported model's stability-frame count. The promise resolves once the hand landmarker is ready.
 - The screen calls `start()` and `stop()` from its buttons. `onStart()` updates the controls after video playback starts. `isRunning()` lets the screen resize the overlay while the stream is active.
-- Each processed frame reports `{ landmarks, token, confidence, stability }`. `landmarks` is null when no hand is detected. `token` is null when the smoothed prediction has no usable label. The screen draws the landmarks and uses the token and stability-frame count to compose the draft. `onFps` receives the frame-rate estimate.
-- Keep camera frames in the browser. Before adding chat, C and B agree on the room and message interface. Chat will receive composed text from the screen.
+- Each processed frame reports `{ landmarks, token, confidence, stability }`. `landmarks` is null when no hand is detected. `token` is null when the smoothed prediction has no usable label. The screen draws the landmarks and uses the token and stability-frame count for hold-to-type. `onFps` receives the frame-rate estimate.
 
 ## Local checks
 
-1. From the repository root in a development environment, serve the static files with `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://localhost:8000` in a browser on that environment. Loading the page requires access to the MediaPipe CDN.
-2. Check that the console reports a passing MLP self-test and the screen reaches **Ready**. Allow the camera, check the overlay and hold-to-type behavior, release before repeating a letter, and try the three draft controls.
-3. Check camera denial, Stop and restart. Report which checks used real camera hardware and which used simulated input.
+1. In a development environment, serve the repo with `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://localhost:8000` in a browser on that environment. Loading the page requires access to the MediaPipe CDN.
+2. Check the model self-test, camera permission, overlay, hold-to-type, draft controls, and stop/restart. Identify simulated and physical webcam checks in the results.
+3. Once implemented, test both roles on one screen. Check message order and text size, editing before Send, mic support and permission denial, typing and quick replies, retry guidance, and the layout at phone width.
