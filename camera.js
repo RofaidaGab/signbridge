@@ -5,6 +5,9 @@
 import { FilesetResolver, HandLandmarker }
   from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
+const MIN_HAND_CONFIDENCE = 0.75;
+const MIN_LETTER_CONFIDENCE = 0.80;
+
 // ------------------------------------------------------------------ MLP (JS)
 let M = null;   // weights payload
 function relu(a) { for (let i = 0; i < a.length; i++) if (a[i] < 0) a[i] = 0; return a; }
@@ -65,7 +68,9 @@ function createLM(vision, delegate) {
   return HandLandmarker.createFromOptions(vision, {
     baseOptions: { modelAssetPath: "hand_landmarker.task", delegate },
     numHands: 1, runningMode: "VIDEO",
-    minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+    minHandDetectionConfidence: MIN_HAND_CONFIDENCE,
+    minHandPresenceConfidence: MIN_HAND_CONFIDENCE,
+    minTrackingConfidence: 0.5,
   });
 }
 
@@ -145,21 +150,31 @@ export function createCamera({ video, onStart, onPrediction, onFps }) {
 
   function handleResult(result) {
     const landmarks = result.landmarks?.[0];
-    const N = M.smoothing_window;
-    if (!landmarks) {
-      smooth.push("nothing"); if (smooth.length > N) smooth.shift();
-      onPrediction({ landmarks: null, token: null, confidence: 0, stability: majority(smooth).frac });
+    const hasValidLandmarks = landmarks?.length === 21
+      && landmarks.every(({ x, y, z }) => Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z));
+    if (!hasValidLandmarks) {
+      smooth = [];
+      onPrediction({ landmarks: null, token: null, confidence: 0, stability: 0 });
       return;
     }
+
     const { label, conf } = predict(normalize(landmarks));
-    const token = conf < M.min_confidence ? "nothing" : label;
-    smooth.push(token); if (smooth.length > N) smooth.shift();
+    if (!Number.isFinite(conf) || conf < Math.max(M.min_confidence, MIN_LETTER_CONFIDENCE)) {
+      smooth = [];
+      onPrediction({ landmarks, token: null, confidence: 0, stability: 0 });
+      return;
+    }
+
+    smooth.push(label);
+    if (smooth.length > M.smoothing_window) smooth.shift();
     const sm = majority(smooth);
+    // The current prediction must support the displayed letter.
+    const agrees = sm.label === label;
     onPrediction({
       landmarks,
-      token: sm.label === "nothing" ? null : sm.label,
-      confidence: conf,
-      stability: sm.frac,
+      token: agrees ? label : null,
+      confidence: agrees ? conf : 0,
+      stability: agrees ? sm.frac : 0,
     });
   }
 
