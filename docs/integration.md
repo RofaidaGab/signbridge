@@ -39,7 +39,9 @@ Roufaida's signer Send handler calls `appendMessage({ speaker: "signer", text })
 
 - The screen calls `load(onWeightsLoaded)` on startup. The callback receives the imported model's stability-frame count. The promise resolves once the hand landmarker is ready.
 - The screen calls `start()` and `stop()` from its buttons. `onStart()` updates the controls after video playback starts. `isRunning()` lets the screen resize the overlay while the stream is active.
-- Each processed frame reports `{ landmarks, token, confidence, stability }`. `landmarks` is null when no hand is detected. `token` is null when the smoothed prediction has no usable label. The screen draws the landmarks and uses the token and stability-frame count for hold-to-type. `onFps` receives the frame-rate estimate.
+- Each processed frame reports `{ landmarks, token, confidence, stability }`. `landmarks` is null when MediaPipe has no valid hand landmarks. `token` is null unless the current letter clears the classifier cutoff and agrees with the smoothing window. Missing landmarks or a below-cutoff prediction clear the smoothing window. A rejected letter while the hand is still detected clears the pending candidate without unlocking hold-to-type. The screen draws the landmarks and uses the token and stability-frame count for hold-to-type. `onFps` receives the frame-rate estimate.
+
+MediaPipe's palm-detection and hand-presence cutoffs are both 0.75. Tracking overlap remains at 0.50. An emitted letter must meet the greater of 0.80 and the minimum probability in the model file. These cutoffs still need testing on physical webcams.
 
 ## Local checks
 

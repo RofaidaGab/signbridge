@@ -28,7 +28,11 @@ function setStatus(state, text) {
 class WordBuilder {
   constructor(stab) { this.stab = stab; this.reset(); }
   reset() { this.text = ""; this.cand = null; this.count = 0; this.locked = false; }
-  handMissing() { this.cand = null; this.count = 0; this.locked = false; }
+  clearCandidate() { this.cand = null; this.count = 0; }
+  handMissing() {
+    this.clearCandidate();
+    this.locked = false;
+  }
   update(tok) {
     if (tok !== this.cand) { this.cand = tok; this.count = 1; } else { this.count++; }
     if (this.locked) return this.text;
@@ -87,7 +91,8 @@ async function initCamera() {
       setStatus("on", "Live");
     },
     onPrediction({ landmarks, token, confidence, stability }) {
-      if (token === null) word.handMissing();
+      if (landmarks === null) word.handMissing();
+      else if (token === null) word.clearCandidate();
       else word.update(token);
       showRetry(landmarks === null);
       draw(landmarks);
