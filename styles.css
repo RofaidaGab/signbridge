@@ -140,6 +140,11 @@ button:focus-visible, textarea:focus-visible, a:focus-visible {
   font-size: clamp(18px, 4vw, 24px); line-height: 1.4;
 }
 .conversation-list > li + li { margin-top: 8px; }
+.conversation-speaker {
+  display: block; color: var(--muted); font-size: 13px; line-height: 1.4;
+}
+.speech-notice, .speech-status { margin: 10px 0 0; }
+.speech-status:empty { margin: 0; }
 
 @media (max-width: 460px) {
   .topbar { flex-wrap: wrap; gap: 10px; padding: 12px; }
