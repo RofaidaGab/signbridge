@@ -74,10 +74,9 @@
         </div>
       </section>
 
-      <!-- Add data-chat-module="./chat.js" to this section when createChat is ready. -->
-      <section id="conversationPanel" class="panel" aria-labelledby="conversationHeading">
+      <section id="conversationPanel" data-chat-module="./chat.js" class="panel" aria-labelledby="conversationHeading">
         <h2 id="conversationHeading">Conversation</h2>
-        <p id="chatStatus" class="hint" role="status">Sending will be available when the conversation module is connected.</p>
+        <p id="chatStatus" class="hint" role="status">Loading conversation…</p>
         <ol id="conversationList" class="conversation-list" aria-label="Messages" role="log"></ol>
 
         <form id="replyForm" class="reply-form">
@@ -89,10 +88,13 @@
             <button type="button" class="btn btn-ghost" data-quick-reply="Please repeat.">Please repeat</button>
             <button type="button" class="btn btn-ghost" data-quick-reply="Thank you!">Thank you</button>
           </div>
+          <p id="speechPrivacy" class="hint speech-notice" hidden>Your browser may send microphone
+            audio to Google or Apple for speech recognition. You can also type your reply.</p>
           <div class="btn-row reply-controls">
-            <button type="button" id="micButton" class="btn" hidden>Tap to speak</button>
+            <button type="button" id="micButton" class="btn" aria-describedby="speechPrivacy" hidden>Tap to speak</button>
             <button type="submit" class="btn btn-primary" disabled>Send reply</button>
           </div>
+          <p id="speechStatus" class="hint speech-status" role="status"></p>
         </form>
       </section>
     </div>

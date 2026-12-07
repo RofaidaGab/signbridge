@@ -156,7 +156,18 @@ function draw(landmarks) {
   const w = els.overlay.width, h = els.overlay.height;
   octx.clearRect(0, 0, w, h);
   if (!landmarks) return;
-  const pts = landmarks.map((p) => [p.x * w, p.y * h]);
+  const { videoWidth, videoHeight } = els.video;
+  if (!videoWidth || !videoHeight) return;
+  // Match the centered crop used by object-fit: cover on the video.
+  const scale = Math.max(w / videoWidth, h / videoHeight);
+  const scaledWidth = videoWidth * scale;
+  const scaledHeight = videoHeight * scale;
+  const offsetX = (w - scaledWidth) / 2;
+  const offsetY = (h - scaledHeight) / 2;
+  const pts = landmarks.map(({ x, y }) => [
+    x * scaledWidth + offsetX,
+    y * scaledHeight + offsetY,
+  ]);
   octx.strokeStyle = "rgba(255,255,255,.65)"; octx.lineWidth = 2;
   for (const [a, b] of HAND_CONNECTIONS) { octx.beginPath(); octx.moveTo(pts[a][0], pts[a][1]); octx.lineTo(pts[b][0], pts[b][1]); octx.stroke(); }
   octx.fillStyle = "#12c98a";

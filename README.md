@@ -1,5 +1,5 @@
 ---
-title: Real-Time Sign Language Recognition
+title: SignBridge
 emoji: 🖐️
 colorFrom: green
 colorTo: indigo
@@ -8,35 +8,26 @@ pinned: false
 license: mit
 ---
 
-# Real-Time Sign Language Recognition
+# SignBridge
 
-Real-time American Sign Language (ASL) **fingerspelling** recognition that runs
-**100% in your browser** — no server, and your webcam never leaves your device.
-A static-pose **MLP** classifies the **24 static ASL letters** (`A–I, K–Y`) from
-21 MediaPipe hand landmarks. Built for the **DEPI · Microsoft Machine Learning
-Program**.
+SignBridge is a single-device conversation prototype for Innovation and Entrepreneurship. One person fingerspells into the camera, reviews the editable draft, and sends it. The other person replies by typing, using a quick reply, or dictating into the reply box on supported browsers. Both people use the same screen.
 
-**Click "Start camera", allow access, and sign.** Hold a letter steady for ~1
-second to type it; release your hand before repeating the same letter. Use
-**Space / Backspace / Clear** to edit the text.
+## Run the app
 
-> The motion letters `J` and `Z` require movement and are out of scope.
+From the repository root, run:
 
-## How it works
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
 
-`webcam → MediaPipe HandLandmarker (WASM, 21 pts) → normalize (63-D) →
-StandardScaler → MLP (in JavaScript) → confidence gate → temporal smoothing →
-letter → word`
+Open [localhost:8000](http://localhost:8000) in a browser on the same machine. In GitHub Codespaces, open the privately forwarded port 8000 in its own tab. The camera model loads MediaPipe from a CDN. Use an HTTPS URL on a hosted site.
 
-The MLP weights (`Dense 256→128→64→24` with BatchNorm) were exported from the
-trained Keras model to `weights.json` and re-implemented in plain JavaScript, so
-inference runs locally with no backend.
+1. Select **Start camera** and give the browser camera permission. Hold a static ASL letter steady to type it. Lower your hand between letters, then review and correct the draft before selecting **Send**.
+2. Type a reply, use a quick reply to fill the box, or select **Tap to speak** when available. Review the reply and select **Send reply**.
+3. The conversation stays in the current page and clears on reload. Webcam frames are processed in the browser. When you use dictation, the browser may send microphone audio to a service such as Google or Apple.
 
-**Team:** Ahmed Abd El-Ghafar Salama · Ahmed Hassan Mohamed ·
-Yara Ahmed Mohamed Abdelall · Salwa Wael Mohammed Elkordy
+## Recognition and attribution
 
-## SignBridge reuse
+A pretrained classifier uses 21 MediaPipe hand landmarks and targets the 24 static ASL letters (A–I and K–Y). J and Z involve movement. Accuracy varies with the signer and camera angle. Observed confusions include F → B and T → A. The editable draft lets the signer correct these before sending.
 
-This app is based on the [original Hugging Face Space](https://huggingface.co/spaces/salam0z/Real-Time-Sign-Language-Recognition).
-See [third-party licenses and notices](THIRD_PARTY_NOTICES.txt) for attribution
-and license terms.
+SignBridge builds on the [original recognition demo](https://huggingface.co/spaces/salam0z/Real-Time-Sign-Language-Recognition) by Ahmed Abd El-Ghafar Salama, Ahmed Hassan Mohamed, Yara Ahmed Mohamed Abdelall, and Salwa Wael Mohammed Elkordy. See the [third-party notices](THIRD_PARTY_NOTICES.txt), [project report](docs/project-report.md), and [release checks](docs/release-checks.md).

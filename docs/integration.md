@@ -1,6 +1,6 @@
 # SignBridge integration and file ownership
 
-The current branch contains the imported ASL fingerspelling demo and separates camera and screen code. The demo appends letters when a sign is held steady and supports Space, Backspace, and Clear. This page defines the next implementation. The two-device plans in the earlier SignBridge_*.md documents are outdated. Use this page and AGENTS.md for scope, ownership, and module interfaces.
+SignBridge builds on the imported browser-based ASL fingerspelling demo. The two-device plans in the earlier SignBridge_*.md documents are outdated. Use this page and AGENTS.md for scope and module interfaces.
 
 ## Final one-device MVP
 
@@ -12,19 +12,21 @@ Two people share one screen. The conversation stays in the current browser page.
 
 Before the person taps the mic, show a privacy notice such as “Your browser may send microphone audio to Google or Apple for speech recognition.” Start listening only after the person taps the control. Keep webcam processing in the browser.
 
-## Owners
+## Original work assignments
+
+Roufaida is covering implementation, project management, and release preparation while the team is unavailable.
 
 | Owner | Files and responsibilities |
 | --- | --- |
 | Roufaida | `screen.js`, `index.html`, and `styles.css`. Own the signer draft and Send flow, layout, quick-reply controls, no-hand retry guidance, and merging. Coordinate edits to shared markup with Cena. |
-| Cena | Planned `chat.js`. Own the conversation list, reply box, mic, speech recognition, privacy notice content, and hosting when authorized. |
+| Cena | `chat.js`. Own the conversation list, reply box, mic, speech recognition, privacy notice content, and hosting when authorized. |
 | Maryam | `camera.js`, `weights.json`, and `hand_landmarker.task`. Own camera capture, model files, predictions, and smoothing. |
 | Tasmiya | Report and project management. No code assignment. |
 | Farah | Testing, feedback, and demo. No code assignment. |
 
-## Planned screen-to-chat interface
+## Screen-to-chat interface
 
-`screen.js` will initialize `createChat({ conversationList, replyBox, replyForm, micButton })` from `chat.js` once the module is implemented. The arguments are DOM elements. The returned methods are the boundary for sharing drafts and messages between the modules.
+`screen.js` initializes `createChat({ conversationList, replyBox, replyForm, micButton })` from the module specified by `data-chat-module` on the conversation panel. The arguments are DOM elements. The returned methods are the boundary for sharing drafts and messages between the modules.
 
 | Method | Contract |
 | --- | --- |
@@ -41,10 +43,10 @@ Roufaida's signer Send handler calls `appendMessage({ speaker: "signer", text })
 - The screen calls `start()` and `stop()` from its buttons. `onStart()` updates the controls after video playback starts. `isRunning()` lets the screen resize the overlay while the stream is active.
 - Each processed frame reports `{ landmarks, token, confidence, stability }`. `landmarks` is null when MediaPipe has no valid hand landmarks. `token` is null unless the current letter clears the classifier cutoff and agrees with the smoothing window. Missing landmarks or a below-cutoff prediction clear the smoothing window. A rejected letter while the hand is still detected clears the pending candidate without unlocking hold-to-type. The screen draws the landmarks and uses the token and stability-frame count for hold-to-type. `onFps` receives the frame-rate estimate.
 
-MediaPipe's palm-detection and hand-presence cutoffs are both 0.75. Tracking overlap remains at 0.50. An emitted letter must meet the greater of 0.80 and the minimum probability in the model file. These cutoffs still need testing on physical webcams.
+MediaPipe's palm-detection and hand-presence cutoffs are both 0.75. Tracking overlap remains at 0.50. An emitted letter must meet the greater of 0.80 and the minimum probability in the model file. One reported webcam test still produced F → B and T → A, including in the original demo. The overlay now follows the video crop, while the model receives the same video and landmarks as before. See the [release checks](release-checks.md) for the remaining physical validation.
 
 ## Local checks
 
 1. In a development environment, serve the repo with `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://localhost:8000` in a browser on that environment. Loading the page requires access to the MediaPipe CDN.
 2. Check the model self-test, camera permission, overlay, hold-to-type, draft controls, and stop/restart. Identify simulated and physical webcam checks in the results.
-3. Once implemented, test both roles on one screen. Check message order and text size, editing before Send, mic support and permission denial, typing and quick replies, retry guidance, and the layout at phone width.
+3. Test both roles on one screen. Check message order and text size, editing before Send, mic support and permission denial, typing and quick replies, retry guidance, and the layout at phone width.
