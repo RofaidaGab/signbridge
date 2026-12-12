@@ -1,33 +1,32 @@
----
-title: SignBridge
-emoji: 🖐️
-colorFrom: green
-colorTo: indigo
-sdk: static
-pinned: false
-license: mit
----
-
 # SignBridge
 
-SignBridge is a single-device conversation prototype for Innovation and Entrepreneurship. One person fingerspells into the camera, reviews the editable draft, and sends it. The other person replies by typing, using a quick reply, or dictating into the reply box on supported browsers. Both people use the same screen.
+A browser-based, shared-screen ASL fingerspelling communication prototype developed for Innovation and Entrepreneurship.
 
-## Run the app
+**[Try SignBridge](https://signbridge.page/)**
 
-From the repository root, run:
+## Features
+
+- Webcam recognition of 24 static ASL letters using MediaPipe and a pretrained classifier.
+- Editable signer drafts and explicit message sending.
+- Typed replies, quick replies and optional browser speech recognition.
+- Responsive single-device conversation interface.
+
+## Run locally
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [localhost:8000](http://localhost:8000) in a browser on the same machine. In GitHub Codespaces, open the privately forwarded port 8000 in its own tab. The camera model loads MediaPipe from a CDN. Use an HTTPS URL on a hosted site.
+Open http://localhost:8000. Camera access requires localhost or HTTPS. Internet access is needed for the MediaPipe CDN.
 
-1. Select **Start camera** and give the browser camera permission. Hold a static ASL letter steady to type it. Lower your hand between letters, then review and correct the draft before selecting **Send**.
-2. Type a reply, use a quick reply to fill the box, or select **Tap to speak** when available. Review the reply and select **Send reply**.
-3. The conversation stays in the current page and clears on reload. Webcam frames are processed in the browser. When you use dictation, the browser may send microphone audio to a service such as Google or Apple.
+## Architecture
 
-## Recognition and attribution
+`camera.js` handles hand landmarks and classification; `screen.js` handles signer input and UI; `chat.js` handles conversation and speech input. Model assets are `weights.json` and `hand_landmarker.task`. GitHub Pages hosts the static application.
 
-A pretrained classifier uses 21 MediaPipe hand landmarks and targets the 24 static ASL letters (A–I and K–Y). J and Z involve movement. Accuracy varies with the signer and camera angle. Observed confusions include F → B and T → A. The editable draft lets the signer correct these before sending.
+## Limitations and privacy
 
-SignBridge builds on the [original recognition demo](https://huggingface.co/spaces/salam0z/Real-Time-Sign-Language-Recognition) by Ahmed Abd El-Ghafar Salama, Ahmed Hassan Mohamed, Yara Ahmed Mohamed Abdelall, and Salwa Wael Mohammed Elkordy. See the [third-party notices](THIRD_PARTY_NOTICES.txt), [project report](docs/project-report.md), and [release checks](docs/release-checks.md).
+J and Z require movement and are not supported. Recognition is fingerspelling, not full sign-language translation. Observed errors include F → B and T → A; D, X and L also need further validation. No measured overall accuracy is claimed. Webcam inference runs locally in the browser. Conversation messages clear on reload. Optional dictation may send audio to the browser's speech provider.
+
+## Credits and licensing
+
+SignBridge extends the [original recognition demo](https://huggingface.co/spaces/salam0z/Real-Time-Sign-Language-Recognition) by Ahmed Abd El-Ghafar Salama, Ahmed Hassan Mohamed, Yara Ahmed Mohamed Abdelall, and Salwa Wael Mohammed Elkordy. The SignBridge team developed the shared-screen communication workflow, editable drafts, interface and integration. See [third-party notices](THIRD_PARTY_NOTICES.txt) for upstream attribution and license terms. Those terms remain applicable to the respective third-party components.
